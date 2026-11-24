@@ -9,5 +9,26 @@ def get_connection():
         host="localhost",
         user="root",
         password=os.environ["MYSQL_PASSWORD"],
-        database="library_db"
+        database="gym_db",
+        auth_plugin='mysql_native_password'
     )
+
+
+#Tested the connect, it's works
+"""
+conn = get_connection()
+
+mycursor = conn.cursor()
+
+mycursor.execute("SELECT * FROM members")
+
+# This SQL statement selects all data from the CUSTOMER table.
+result = mycursor.fetchall()
+
+# Printing all records or rows from the table.
+# It returns a result set. 
+for all in result:
+  print(all)
+"""
+
+

@@ -6,10 +6,10 @@ def get_all_books():
 
     try:
         cursor.execute(
-            "SELECT * FROM books ORDER BY book_id"
+            "SELECT * FROM members"
         )
-        books = cursor.fetchall()
-        return books
+        results = cursor.fetchall()
+        return results
     finally:
         cursor.close()
         connection.close()
