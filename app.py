@@ -4,6 +4,7 @@ import streamlit as st
 
 from classes import trainers_info
 from database import friendly_error
+from errors import AppError
 from ui import auth_page, bookings_tab, classes_tab, membership_tab
 
 
@@ -14,6 +15,8 @@ def main():
         show_page()
     except mysql.connector.Error as err:
         st.error(friendly_error(err))
+    except AppError as err:
+        st.error(str(err))
 
 
 def show_page():

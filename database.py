@@ -40,6 +40,7 @@ def db():
 
 
 def query(sql, params=()):
+    """Run a SELECT and return all rows as dictionaries."""
     with db() as cur:
         cur.execute(sql, params)
         return cur.fetchall()

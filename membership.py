@@ -1,16 +1,12 @@
 """Membership plans."""
-from database import db
+from models import Member
 
-MEMBERSHIPS = ["basic", "premium"]
+MEMBERSHIPS = list(Member.MEMBERSHIPS)
 
 
 def membership_system(member_id, membership=None):
     """Update the membership if one is given, then return the current one."""
-    with db() as cur:
-        if membership in MEMBERSHIPS:
-            cur.execute(
-                "UPDATE members SET membership = %s WHERE member_id = %s",
-                (membership, member_id),
-            )
-        cur.execute("SELECT membership FROM members WHERE member_id = %s", (member_id,))
-        return cur.fetchone()["membership"]
+    member = Member.get(member_id)
+    if membership in MEMBERSHIPS:
+        member.set_membership(membership)
+    return member.membership
