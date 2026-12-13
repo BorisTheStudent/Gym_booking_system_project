@@ -97,8 +97,9 @@
 #             st.session_state.clear()  # log out
 #         flash((ok, message))
 
-"""Streamlit screens."""
+"""Streamlit screens: login/register, classes, my bookings and membership."""
 import streamlit as st
+
 from auth import delete_account, login, register
 from bookings import (
     booking_removing,
@@ -109,7 +110,9 @@ from bookings import (
 from classes import available_class_list
 from membership import MEMBERSHIPS, membership_system
 
-# If a screen shows "?" or crashes, fix the names here (see debug tip below).
+# Possible names for each field in the data from the lower layers.
+# The first name that exists is used, so if a screen shows "?" you only
+# need to add or fix a name here.
 FIELDS = {
     "member_id": ("member_id", "id"),
     "first_name": ("first_name", "name"),
@@ -123,6 +126,8 @@ FIELDS = {
 }
 
 
+# ---------------------------------------------------------------- helpers
+
 def get(item, field, default="?"):
     """Read a field from a dict or an object, trying each possible name."""
     for name in FIELDS[field]:
@@ -135,43 +140,56 @@ def get(item, field, default="?"):
 
 
 def flash(result):
-    """Show a (ok, message) result as a toast on the next page run."""
+    """Show an (ok, message) result as a toast on the next page run."""
     st.session_state.flash = result
     st.rerun()
 
 
+# ------------------------------------------------------- login / register
+
 def auth_page():
+    """Shown when nobody is logged in."""
     login_tab, register_tab = st.tabs(["Log in", "Register"])
-
     with login_tab:
-        with st.form("login_form"):
-            email = st.text_input("Email", key="login_email")
-            password = st.text_input(
-                "Password", type="password", key="login_password")
-            submitted = st.form_submit_button("Log in")
-        if submitted:
-            member = login(email, password)
-            if member is None:
-                st.error("Wrong email or password.")
-            else:
-                st.session_state.member_id = get(member, "member_id")
-                st.session_state.name = get(member, "first_name")
-                st.rerun()
-
+        _login_form()
     with register_tab:
-        with st.form("register_form"):
-            first_name = st.text_input("First name")
-            last_name = st.text_input("Last name")
-            email = st.text_input("Email", key="register_email")
-            phone = st.text_input("Phone (optional)")
-            password = st.text_input(
-                "Password", type="password", key="register_password")
-            submitted = st.form_submit_button("Create account")
-        if submitted:
-            ok, message = register(first_name, last_name,
-                                   email, password, phone)
-            (st.success if ok else st.error)(message)
+        _register_form()
 
+
+def _login_form():
+    with st.form("login_form"):
+        email = st.text_input("Email", key="login_email")
+        password = st.text_input(
+            "Password", type="password", key="login_password")
+        submitted = st.form_submit_button("Log in")
+
+    if not submitted:
+        return
+    member = login(email, password)
+    if member is None:
+        st.error("Wrong email or password.")
+        return
+    st.session_state.member_id = get(member, "member_id")
+    st.session_state.name = get(member, "first_name")
+    st.rerun()
+
+
+def _register_form():
+    with st.form("register_form"):
+        first_name = st.text_input("First name")
+        last_name = st.text_input("Last name")
+        email = st.text_input("Email", key="register_email")
+        phone = st.text_input("Phone (optional)")
+        password = st.text_input(
+            "Password", type="password", key="register_password")
+        submitted = st.form_submit_button("Create account")
+
+    if submitted:
+        ok, message = register(first_name, last_name, email, password, phone)
+        (st.success if ok else st.error)(message)
+
+
+# ---------------------------------------------------------------- classes
 
 def classes_tab(member_id):
     st.subheader("Upcoming classes")
@@ -179,20 +197,25 @@ def classes_tab(member_id):
     if not classes:
         st.info("No upcoming classes.")
         return
+    for gym_class in classes:
+        _class_card(gym_class, member_id)
 
-    for c in classes:
-        class_id = get(c, "class_id")
-        free = get(c, "free")
-        with st.container(border=True):
-            left, right = st.columns([4, 1])
-            left.markdown(f"**{get(c, 'class_name')}**")
-            left.caption(
-                f"{get(c, 'date')} at {get(c, 'time')} · "
-                f"Trainer: {get(c, 'trainer')} · Free spots: {free}"
-            )
-            if right.button("Book", key=f"book_{class_id}"):
-                flash(class_booking(member_id, class_id))
 
+def _class_card(gym_class, member_id):
+    class_id = get(gym_class, "class_id")
+    with st.container(border=True):
+        details, action = st.columns([4, 1])
+        details.markdown(f"**{get(gym_class, 'class_name')}**")
+        details.caption(
+            f"{get(gym_class, 'date')} at {get(gym_class, 'time')} · "
+            f"Trainer: {get(gym_class, 'trainer')} · "
+            f"Free spots: {get(gym_class, 'free')}"
+        )
+        if action.button("Book", key=f"book_{class_id}"):
+            flash(class_booking(member_id, class_id))
+
+
+# --------------------------------------------------------------- bookings
 
 def bookings_tab(member_id):
     st.subheader("My bookings")
@@ -200,47 +223,63 @@ def bookings_tab(member_id):
     if not bookings:
         st.info("You have no bookings yet.")
         return
+    for booking in bookings:
+        _booking_card(booking, member_id)
 
-    for b in bookings:
-        class_id = get(b, "class_id")
-        status = get(b, "status")
-        with st.container(border=True):
-            info, actions = st.columns([3, 2])
-            info.markdown(f"**{get(b, 'class_name')}**")
-            info.caption(
-                f"{get(b, 'date')} at {get(b, 'time')} · Status: {status}")
 
-            if status == "booked":
-                if actions.button("Cancel", key=f"cancel_{class_id}"):
-                    flash(class_cancelling(member_id, class_id))
-            elif status == "cancelled":
-                c1, c2 = actions.columns(2)
-                if c1.button("Rebook", key=f"rebook_{class_id}"):
-                    flash(class_booking(member_id, class_id))
-                if c2.button("Remove", key=f"remove_{class_id}"):
-                    flash(booking_removing(member_id, class_id))
+def _booking_card(booking, member_id):
+    class_id = get(booking, "class_id")
+    status = get(booking, "status")
+    with st.container(border=True):
+        details, actions = st.columns([3, 2])
+        details.markdown(f"**{get(booking, 'class_name')}**")
+        details.caption(
+            f"{get(booking, 'date')} at {get(booking, 'time')} · Status: {status}"
+        )
 
+        if status == "booked":
+            if actions.button("Cancel", key=f"cancel_{class_id}"):
+                flash(class_cancelling(member_id, class_id))
+        elif status == "cancelled":
+            rebook, remove = actions.columns(2)
+            if rebook.button("Rebook", key=f"rebook_{class_id}"):
+                flash(class_booking(member_id, class_id))
+            if remove.button("Remove", key=f"remove_{class_id}"):
+                flash(booking_removing(member_id, class_id))
+
+
+# ------------------------------------------------------------- membership
 
 def membership_tab(member_id):
+    _plan_section(member_id)
+    st.divider()
+    _delete_section(member_id)
+
+
+def _plan_section(member_id):
     st.subheader("Membership")
     current = membership_system(member_id)
     st.write(f"Current plan: **{current}**")
 
     choice = st.selectbox(
-        "Change plan", MEMBERSHIPS, index=MEMBERSHIPS.index(current), key="plan_choice"
+        "Change plan",
+        MEMBERSHIPS,
+        index=MEMBERSHIPS.index(current),
+        key="plan_choice",
     )
     if st.button("Save plan"):
         membership_system(member_id, choice)
         flash((True, f"Membership changed to {choice}."))
 
-    st.divider()
+
+def _delete_section(member_id):
     st.subheader("Delete account")
     st.caption("This removes your account and all your bookings.")
-    confirm = st.checkbox(
+    confirmed = st.checkbox(
         "I understand this cannot be undone", key="confirm_delete")
-    if st.button("Delete my account", disabled=not confirm):
+
+    if st.button("Delete my account", disabled=not confirmed):
         ok, message = delete_account(member_id)
         if ok:
-            st.session_state.clear()
-        st.session_state.flash = (ok, message)
-        st.rerun()
+            st.session_state.clear()  # log out
+        flash((ok, message))
