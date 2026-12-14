@@ -159,9 +159,9 @@ Repository: *add the GitHub link here*
 
 | Team member | Contribution |
 |---|---|
-| *Name* | *e.g. database design, models, tests* |
-| *Name* | *e.g. Streamlit screens* |
-| *Name* | *e.g. documentation, validation* |
+| Domas | Backend |
+| Norbert | Databases |
+| Brandon| UI |
 
 Suggested workflow: keep `main` working, make each change on its own branch (for example `feature/delete-account`), open a pull request, have a teammate review it, then merge. Commit often with short messages that say what changed.
 
