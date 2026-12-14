@@ -11,6 +11,24 @@ A web application where gym members register, log in, browse upcoming classes an
 - **Membership:** switch between `basic` and `premium` (the plans are labels only for now).
 - **Safety:** input validation, hashed passwords, and short error messages instead of database errors.
 
+## User interface
+
+The interface is built with Streamlit. `app.py` sets up the page, tabs and log out button, and `ui.py` draws the screens. After logging in there are four tabs:
+
+| Tab | What you can do |
+|---|---|
+| Classes | See upcoming classes (date, time, trainer, free spots) and book one |
+| My bookings | Cancel a booking, rebook a cancelled one, or remove it from the list |
+| Trainers | See all trainers and their specialties |
+| Membership | Switch between `basic` and `premium`, or delete your account |
+
+Results of actions (booked, cancelled, errors) appear as short pop-up messages. The screens only call the functions in `auth.py`, `bookings.py`, `classes.py` and `membership.py`, and never access the database directly.
+
+![Login] 
+![Classes](docs/screenshots/classes.png)
+![My bookings](docs/screenshots/bookings.png)
+![Membership](docs/screenshots/membership.png)
+
 ## Requirements
 
 - Python 3.10 or newer (developed and checked on Python 3.13)
@@ -38,24 +56,41 @@ A web application where gym members register, log in, browse upcoming classes an
 
    In PowerShell, `<` does not work. Use Command Prompt, or run the two files in MySQL Workbench (File > Run SQL Script).
 
-## Configuration
-
-The app reads its database login from environment variables. Set them in the same terminal before starting the app.
-
-| Variable | Meaning | Default |
-|---|---|---|
-| `DB_HOST` | MySQL server | `localhost` |
-| `DB_USER` | MySQL user | `root` |
-| `DB_PASSWORD` | MySQL password | empty |
-| `DB_NAME` | Database name | `gym_db` |
-
-```powershell
-$env:DB_PASSWORD="your_mysql_password"      # Windows PowerShell
-```
+### macOS (Homebrew)
 
 ```bash
-export DB_PASSWORD="your_mysql_password"    # macOS / Linux
+brew install mysql
+brew services start mysql
 ```
+
+MySQL may enforce a password policy (at least 8 characters with upper and lower case letters, a number and a special character). If your root user has a password, add `-p` to the `mysql` commands, for example `mysql -u root -p < sql/schema.sql`.
+
+## Configuration
+
+The app reads its database login from environment variables. Set **all four** in the same terminal before starting the app. There are no defaults.
+
+| Variable | Meaning | Example |
+|---|---|---|
+| `MYSQL_HOST` | MySQL server | `localhost` |
+| `MYSQL_USER` | MySQL user | `root` |
+| `MYSQL_PASSWORD` | MySQL password | your password (empty if none) |
+| `MYSQL_DATABASE` | Database name | `gym_db` |
+
+```bash
+export MYSQL_HOST=localhost
+export MYSQL_USER=root
+export MYSQL_PASSWORD='your_mysql_password'
+export MYSQL_DATABASE=gym_db
+```
+
+```powershell
+$env:MYSQL_HOST="localhost"
+$env:MYSQL_USER="root"
+$env:MYSQL_PASSWORD="your_mysql_password"
+$env:MYSQL_DATABASE="gym_db"
+```
+
+The variables only last for the current terminal, so set them again in each new terminal.
 
 ## Running the app
 
