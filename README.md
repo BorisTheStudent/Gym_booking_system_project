@@ -198,8 +198,6 @@ Repository: *add the GitHub link here*
 | Norbert | Databases |
 | Brandon| UI |
 
-Suggested workflow: keep `main` working, make each change on its own branch (for example `feature/delete-account`), open a pull request, have a teammate review it, then merge. Commit often with short messages that say what changed.
-
 ## Known limitations
 
 - There is no admin or trainer screen for adding classes or marking attendance.
